@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Juego del Ahorcado - Inteligencia Emocional</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Nunito',sans-serif;
+}
+
+body{
+    min-height:100vh;
+    background:linear-gradient(135deg,#5de0e6,#004aad,#7f5af0);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    padding:20px;
+}
+
+.contenedor{
+    width:95%;
+    max-width:1200px;
+    background:white;
+    border-radius:25px;
+    padding:25px;
+    box-shadow:0 0 30px rgba(0,0,0,.25);
+}
+
+h1{
+    text-align:center;
+    color:#004aad;
+    margin-bottom:15px;
+    font-size:2.5rem;
+}
+
+.subtitulo{
+    text-align:center;
+    color:#555;
+    margin-bottom:20px;
+}
+
+.panel{
+    display:flex;
+    flex-wrap:wrap;
+    gap:20px;
+}
+
+.izquierda{
+    flex:1;
+    min-width:300px;
+}
+
+.derecha{
+    flex:1;
+    min-width:350px;
+}
+
+canvas{
+    background:#f8f9ff;
+    border-radius:15px;
+    border:4px solid #004aad;
+    width:100%;
+}
+
+.stats{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+    gap:10px;
+    margin-bottom:15px;
+}
+
+.card{
+    background:linear-gradient(135deg,#5de0e6,#7f5af0);
+    color:white;
+    padding:12px;
+    border-radius:15px;
+    text-align:center;
+    font-weight:bold;
+    box-shadow:0 5px 10px rgba(0,0,0,.2);
+}
+
+.palabra{
+    text-align:center;
+    margin:25px 0;
+    font-size:2rem;
+    letter-spacing:10px;
+    color:#004aad;
+    font-weight:900;
+}
+
+.input-area{
+    text-align:center;
+}
+
+input{
+    width:80px;
+    height:60px;
+    text-align:center;
+    font-size:2rem;
+    border-radius:12px;
+    border:3px solid #7f5af0;
+}
+
+button{
+    padding:15px 25px;
+    border:none;
+    border-radius:12px;
+    background:#00c853;
+    color:white;
+    font-weight:bold;
+    cursor:pointer;
+    margin-left:10px;
+    font-size:1rem;
+}
+
+button:hover{
+    transform:scale(1.05);
+}
+
+.letras{
+    margin-top:20px;
+    padding:15px;
+    background:#f4f4f4;
+    border-radius:15px;
+}
+
+.mensaje{
+    margin-top:20px;
+    text-align:center;
+    font-size:1.3rem;
+    font-weight:bold;
+}
+
+.final{
+    background:#fff3cd;
+    border:3px solid #ffc107;
+    padding:20px;
+    border-radius:15px;
+    margin-top:20px;
+    text-align:center;
+    display:none;
+}
+
+.correcto{
+    color:#00c853;
+}
+
+.incorrecto{
+    color:#d50000;
+}
+
+@media(max-width:768px){
+    .palabra{
+        font-size:1.4rem;
+        letter-spacing:5px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="contenedor">
+
+<h1>🧠 Inteligencia Emocional: Juego del Ahorcado</h1>
+<p class="subtitulo">Cada palabra acertada vale 10 puntos. ¡Evita completar el ahorcado!</p>
+
+<div class="stats">
+    <div class="card">Puntos: <span id="puntos">0</span></div>
+    <div class="card">Palabra: <span id="numPalabra">1</span> / 10</div>
+    <div class="card">Errores: <span id="errores">0</span> / 6</div>
+    <div class="card">Letras incorrectas: <span id="incorrectasTotales">0</span></div>
+</div>
+
+<div class="panel">
+
+<div class="izquierda">
+<canvas id="canvas" width="300" height="350"></canvas>
+</div>
+
+<div class="derecha">
+
+<div class="palabra" id="palabra"></div>
+
+<div class="input-area">
+<input type="text" maxlength="1" id="letra">
+<button onclick="intentar()">Probar Letra</button>
+</div>
+
+<div class="letras">
+<strong>Letras utilizadas:</strong>
+<p id="usadas">Ninguna</p>
+</div>
+
+<div class="mensaje" id="mensaje"></div>
+
+<div class="final" id="final"></div>
+
+</div>
+</div>
+</div>
+
+<script>
+
+const palabras = [
+"EMPATIA",
+"AUTOCONTROL",
+"RESPETO",
+"MOTIVACION",
+"ASERTIVIDAD",
+"RESILIENCIA",
+"ESCUCHA",
+"CONFIANZA",
+"TOLERANCIA",
+"AUTOCONOCIMIENTO"
+];
+
+let indice=0;
+let palabra=palabras[indice];
+let adivinadas=[];
+let usadas=[];
+let errores=0;
+let puntos=0;
+let incorrectasTotales=0;
+let juegoTerminado=false;
+
+const canvas=document.getElementById("canvas");
+const ctx=canvas.getContext("2d");
+
+function iniciarPalabra(){
+    adivinadas=[];
+
+    for(let i=0;i<palabra.length;i++){
+        adivinadas.push("_");
+    }
+
+    actualizarVista();
+}
+
+function actualizarVista(){
+    document.getElementById("palabra").innerHTML=adivinadas.join(" ");
+    document.getElementById("errores").textContent=errores;
+    document.getElementById("puntos").textContent=puntos;
+    document.getElementById("numPalabra").textContent=indice+1;
+    document.getElementById("incorrectasTotales").textContent=incorrectasTotales;
+    document.getElementById("usadas").textContent=usadas.join(", ");
+}
+
+function intentar(){
+
+    if(juegoTerminado) return;
+
+    let letra=document.getElementById("letra").value.toUpperCase().trim();
+    document.getElementById("letra").value="";
+
+    if(letra==="" || usadas.includes(letra)) return;
+
+    usadas.push(letra);
+
+    if(palabra.includes(letra)){
+
+        for(let i=0;i<palabra.length;i++){
+            if(palabra[i]===letra){
+                adivinadas[i]=letra;
+            }
+        }
+
+        document.getElementById("mensaje").innerHTML=
+        "<span class='correcto'>✔ ¡Letra correcta!</span>";
+
+    }else{
+
+        errores++;
+        incorrectasTotales++;
+
+        document.getElementById("mensaje").innerHTML=
+        "<span class='incorrecto'>✘ Letra incorrecta</span>";
+
+        dibujarAhorcado();
+    }
+
+    actualizarVista();
+
+    if(!adivinadas.includes("_")){
+
+        puntos+=10;
+
+        if(indice===palabras.length-1){
+            finalizarJuego(true);
+            return;
+        }
+
+        setTimeout(()=>{
+            indice++;
+            palabra=palabras[indice];
+            usadas=[];
+            errores=0;
+
+            limpiarCanvas();
+            dibujarBase();
+
+            iniciarPalabra();
+
+        },1000);
+    }
+
+    if(errores>=6){
+        finalizarJuego(false);
+    }
+}
+
+function dibujarBase(){
+
+    ctx.lineWidth=4;
+
+    ctx.beginPath();
+    ctx.moveTo(20,320);
+    ctx.lineTo(220,320);
+
+    ctx.moveTo(60,320);
+    ctx.lineTo(60,30);
+
+    ctx.lineTo(180,30);
+    ctx.lineTo(180,60);
+
+    ctx.stroke();
+}
+
+function dibujarAhorcado(){
+
+    switch(errores){
+
+        case 1:
+            ctx.beginPath();
+            ctx.arc(180,90,30,0,Math.PI*2);
+            ctx.stroke();
+        break;
+
+        case 2:
+            ctx.beginPath();
+            ctx.moveTo(180,120);
+            ctx.lineTo(180,220);
+            ctx.stroke();
+        break;
+
+        case 3:
+            ctx.beginPath();
+            ctx.moveTo(180,150);
+            ctx.lineTo(140,190);
+            ctx.stroke();
+        break;
+
+        case 4:
+            ctx.beginPath();
+            ctx.moveTo(180,150);
+            ctx.lineTo(220,190);
+            ctx.stroke();
+        break;
+
+        case 5:
+            ctx.beginPath();
+            ctx.moveTo(180,220);
+            ctx.lineTo(145,270);
+            ctx.stroke();
+        break;
+
+        case 6:
+            ctx.beginPath();
+            ctx.moveTo(180,220);
+            ctx.lineTo(215,270);
+            ctx.stroke();
+        break;
+    }
+}
+
+function limpiarCanvas(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+}
+
+function finalizarJuego(ganador){
+
+    juegoTerminado=true;
+
+    document.getElementById("letra").disabled=true;
+
+    let resultado="";
+
+    if(ganador){
+        resultado=`
+        <h2>🏆 ¡Felicidades!</h2>
+        <p>Completaste las 10 palabras.</p>
+        <h3>Puntuación Final: ${puntos}</h3>
+        <h3>Letras Incorrectas: ${incorrectasTotales}</h3>
+        `;
+    }else{
+        resultado=`
+        <h2>☠ Juego Terminado</h2>
+        <p>El ahorcado se completó.</p>
+        <h3>Puntuación Final: ${puntos}</h3>
+        <h3>Letras Incorrectas: ${incorrectasTotales}</h3>
+        <h3>Palabra: ${palabra}</h3>
+        `;
+    }
+
+    document.getElementById("final").style.display="block";
+    document.getElementById("final").innerHTML=resultado;
+
+    document.querySelector("button").disabled=true;
+}
+
+document.getElementById("letra").addEventListener("keyup",function(e){
+    if(e.key==="Enter"){
+        intentar();
+    }
+});
+
+dibujarBase();
+iniciarPalabra();
+
+</script>
+
+</body>
+</html>
